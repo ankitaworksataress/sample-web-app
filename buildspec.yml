@@ -3,30 +3,43 @@ version: 0.2
 phases:
   install:
     runtime-versions:
-      python: 3.12
+      nodejs: 22
+    commands:
+      - echo "Using custom build environment"
+      - node -v
+      - npm -v
+
   pre_build:
     commands:
       - echo Installing dependencies...
-      - pip install -r requirements.txt
-      - pip install pytest pytest-cov
+      - npm install
+      - echo Running security checks...
+      - npm audit --production || true
+
   build:
     commands:
       - echo Running tests...
-      - export PYTHONPATH=.
-      - pytest tests/ --cov=app
+      - npm test
       - echo Building the application...
-      - pip install wheel
-      - python setup.py bdist_wheel
+      - npm run build
+
   post_build:
     commands:
-      - echo Build completed on `date`
+      - echo Build completed on $(date)
 
 artifacts:
   files:
-    - appspec.yml
-    - app.py
-    - templates/**/*
-    - requirements.txt
-    - scripts/**/*
-    - dist/**/*
-  discard-paths: no
+    - index.js
+    - app.js
+    - package.json
+    - 'node_modules/**/*'
+
+reports:
+  jest-reports:
+    files:
+      - 'test-report.xml'
+    file-format: JUNITXML
+
+cache:
+  paths:
+    - 'node_modules/**/*'
